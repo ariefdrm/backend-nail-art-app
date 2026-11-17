@@ -31,8 +31,11 @@ Checks: `bun run lint`, `bun run typecheck`, `bun run test:unit`, or all at once
 ## Running with docker compose
 
 ```bash
-docker compose -f compose.dev.yaml up -d --build
+scripts/dev.sh            # Linux, macOS, Git Bash, WSL
+scripts\dev.ps1           # Windows PowerShell
 ```
+
+The script picks Docker or Podman (force one with `CONTAINER_ENGINE=docker|podman`), creates `.env` from `.env.example` if missing (and stops until you replace the placeholders), then builds and starts `compose.dev.yaml` in development mode. Other commands: `down`, `restart`, `logs`, `status`, `shell`, `reset` (deletes the database volume) and `--tools` / `-Tools` (adds Adminer on port 8080). Plain `docker compose -f compose.dev.yaml up -d --build` still works too.
 
 ## Release
 
