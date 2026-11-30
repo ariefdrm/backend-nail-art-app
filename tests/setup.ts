@@ -9,6 +9,7 @@ process.env.SLOT_STEP_MINUTES = "30";
 process.env.BOOKING_BUFFER_MINUTES = "15";
 process.env.MAX_ADVANCE_DAYS = "60";
 process.env.CANCEL_MIN_HOURS_BEFORE = "0";
+process.env.STUDIO_WHATSAPP_NUMBER = "081200000000";
 // The suites share one IP and one process; the rate limit tests build their own small limiters.
 // One allowed origin for the CORS tests.
 process.env.CORS_ORIGINS = "https://allowed.test";

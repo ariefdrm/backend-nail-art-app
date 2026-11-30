@@ -47,6 +47,15 @@ describe("parseEnv", () => {
     expect(env.DOCS_USER).toBe("docs");
   });
 
+  test("STUDIO_WHATSAPP_NUMBER is optional, normalized to E.164, and rejected when not a mobile number", () => {
+    expect(parseEnv(valid).STUDIO_WHATSAPP_NUMBER).toBeUndefined();
+    expect(parseEnv({ ...valid, STUDIO_WHATSAPP_NUMBER: "" }).STUDIO_WHATSAPP_NUMBER).toBeUndefined();
+    expect(parseEnv({ ...valid, STUDIO_WHATSAPP_NUMBER: "0812-3456-7890" }).STUDIO_WHATSAPP_NUMBER).toBe(
+      "+6281234567890",
+    );
+    expect(() => parseEnv({ ...valid, STUDIO_WHATSAPP_NUMBER: "12345" })).toThrow(EnvError);
+  });
+
   test("DOCS_PASSWORD must be at least 12 characters when set", () => {
     expect(() => parseEnv({ ...valid, DOCS_PASSWORD: "short" })).toThrow(EnvError);
     expect(parseEnv({ ...valid, DOCS_PASSWORD: "a-long-enough-password" }).DOCS_PASSWORD).toBe(

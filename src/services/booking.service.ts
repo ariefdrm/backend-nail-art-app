@@ -7,7 +7,9 @@ import { toJakartaIso } from "../utils/datetime.js";
 import { AppError } from "../utils/errors.js";
 import { normalizePhone } from "../utils/phone.js";
 import { prismaErrorCode, sqlState } from "../utils/prisma.js";
+import { buildWhatsAppUrl } from "../utils/whatsapp.js";
 import type { AvailabilityDto, AvailabilityQuery } from "./availability.service.js";
+import { ownerConfirmationMessage } from "./booking.messages.js";
 import { cancelledContent, newBookingContent } from "./notification.messages.js";
 import { toBookingDto, type BookingDto, type BookingRow } from "./booking.dto.js";
 
@@ -22,6 +24,8 @@ export interface BookingOptions {
   maxAdvanceDays?: number;
   bufferMinutes?: number;
   cancelMinHoursBefore?: number;
+  /** E.164; defaults to STUDIO_WHATSAPP_NUMBER. null means the studio has none. */
+  studioWhatsApp?: string | null;
   now?: Date;
   /** Injectable so the booking rules can be tested without the whole availability calculation. */
   getAvailability?: (query: AvailabilityQuery) => Promise<AvailabilityDto>;
@@ -39,9 +43,21 @@ export interface BookingOrigin {
   changedBy: string | null;
 }
 
-export async function createBooking(input: CreateBookingInput, options: BookingOptions = {}): Promise<BookingDto> {
+/** What the customer gets back for a new booking: the booking plus the chat link to confirm it with the studio. */
+export interface BookingCreatedDto extends BookingDto {
+  whatsapp_url: string | null;
+}
+
+export async function createBooking(
+  input: CreateBookingInput,
+  options: BookingOptions = {},
+): Promise<BookingCreatedDto> {
   const row = await placeBooking(input, { source: "online", status: "pending", changedBy: null }, options);
-  return toBookingDto(row, false);
+  const studioPhone = options.studioWhatsApp === undefined ? getEnv().STUDIO_WHATSAPP_NUMBER : options.studioWhatsApp;
+  return {
+    ...toBookingDto(row, false),
+    whatsapp_url: studioPhone ? buildWhatsAppUrl(studioPhone, ownerConfirmationMessage(row)) : null,
+  };
 }
 
 /**

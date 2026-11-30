@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { DURATION_PATTERN } from "../utils/duration.js";
+import { normalizePhone } from "../utils/phone.js";
 
 /** `.env` files often carry `KEY=` for an unset value; treat it as missing. */
 function blankToUndefined(value: unknown): unknown {
@@ -33,6 +34,19 @@ const baseSchema = z.object({
   BOOKING_BUFFER_MINUTES: z.coerce.number().int().min(0).default(15),
   MAX_ADVANCE_DAYS: z.coerce.number().int().positive().default(60),
   CANCEL_MIN_HOURS_BEFORE: z.coerce.number().int().min(0).default(0),
+  // The studio's WhatsApp number, which customers message to confirm a booking. Unset: no link is offered.
+  STUDIO_WHATSAPP_NUMBER: z.preprocess(
+    blankToUndefined,
+    z
+      .string()
+      .transform((value, ctx) => {
+        const phone = normalizePhone(value);
+        if (phone) return phone;
+        ctx.addIssue({ code: "custom", message: "must be an Indonesian mobile number (08..., 62... or +62...)" });
+        return z.NEVER;
+      })
+      .optional(),
+  ),
   // Admin notifications (FR-17): nudge when a booking waits for confirmation this long, and when a confirmed one starts this soon.
   NOTIFY_UNCONFIRMED_AFTER_MINUTES: z.coerce.number().int().positive().default(15),
   NOTIFY_UPCOMING_MINUTES_BEFORE: z.coerce.number().int().positive().default(120),

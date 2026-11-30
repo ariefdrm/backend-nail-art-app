@@ -93,6 +93,7 @@ All variables are documented in [`.env.example`](./.env.example). The server ref
 - Database and server: `DATABASE_URL`, `POSTGRES_*`, `NODE_ENV`, `PORT`, `TZ`, `LOG_LEVEL`, `TRUST_PROXY`
 - Auth: `JWT_ACCESS_SECRET`, `JWT_REFRESH_SECRET`, `ACCESS_TOKEN_TTL`, `REFRESH_TOKEN_TTL`, `AUTH_COOKIE_SAMESITE`, `CORS_ORIGINS`
 - Booking rules: `SLOT_STEP_MINUTES`, `BOOKING_BUFFER_MINUTES`, `MAX_ADVANCE_DAYS`, `CANCEL_MIN_HOURS_BEFORE`
+- WhatsApp confirmation: `STUDIO_WHATSAPP_NUMBER` (optional; `POST /bookings` then returns a `wa.me` link to the studio)
 - Rate limits and docs: `RATE_LIMIT_*_MAX`, `DOCS_USER`, `DOCS_PASSWORD`
 - Notifications and Web Push: `NOTIFY_UNCONFIRMED_AFTER_MINUTES`, `NOTIFY_UPCOMING_MINUTES_BEFORE`, `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`, `VAPID_SUBJECT` (all three or none; generate with `bunx web-push generate-vapid-keys`)
 - Seed: `ADMIN_SEED_EMAIL`, `ADMIN_SEED_PASSWORD` (>= 12 chars)

@@ -98,6 +98,9 @@ paths:
         start_at harus salah satu slot dari GET /availability; selain itu 409 SLOT_UNAVAILABLE. Tanggal di masa lalu atau
         melebihi MAX_ADVANCE_DAYS ditolak 422. Nomor telepon diterima dalam bentuk 08..., 62..., atau +62... dan disimpan
         sebagai E.164. Harga disalin dari layanan saat reservasi dibuat.
+        Respons memuat whatsapp_url: tautan wa.me ke nomor studio dengan pesan konfirmasi siap kirim, yang diminta
+        frontend untuk dibuka customer sebelum tiket ditampilkan. Backend tidak mengirim pesan itu dan tidak dapat
+        memastikan pesan terkirim.
       requestBody:
         required: true
         content:
@@ -112,7 +115,7 @@ paths:
               schema:
                 type: object
                 properties:
-                  data: { $ref: '#/components/schemas/Booking' }
+                  data: { $ref: '#/components/schemas/BookingCreated' }
         '404': { $ref: '#/components/responses/NotFound' }
         '409': { $ref: '#/components/responses/SlotUnavailable' }
         '422': { $ref: '#/components/responses/ValidationError' }
@@ -1100,6 +1103,18 @@ components:
         schedule_conflict: { type: boolean, description: 'true bila reservasi aktif bertabrakan dengan blokir waktu; pemilik akan menghubungi customer' }
         created_at: { type: string, format: date-time }
         updated_at: { type: string, format: date-time }
+    BookingCreated:
+      allOf:
+        - $ref: '#/components/schemas/Booking'
+        - type: object
+          required: [whatsapp_url]
+          properties:
+            whatsapp_url:
+              type: string
+              format: uri
+              nullable: true
+              description: Tautan wa.me ke nomor studio (STUDIO_WHATSAPP_NUMBER) dengan pesan konfirmasi terisi; null bila nomor studio belum diatur
+              example: 'https://wa.me/6281200000000?text=Halo%20The%20Nail%20Palace'
     BusinessHour:
       type: object
       required: [day_of_week, is_open]
