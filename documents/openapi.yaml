@@ -171,6 +171,41 @@ paths:
             application/json:
               schema: { $ref: '#/components/schemas/Error' }
         '422': { $ref: '#/components/responses/ValidationError' }
+  /chatbot:
+    post:
+      tags: [Public]
+      summary: Tanya asisten (chatbot)
+      description: |
+        Meneruskan satu pertanyaan customer ke layanan AI (classifier + Gemini) dan mengembalikan jawabannya. Setiap
+        pertanyaan berdiri sendiri (tanpa riwayat percakapan). Hanya teks pertanyaan yang dikirim ke layanan AI; jangan
+        menulis nama, nomor telepon, atau kode booking. Asisten tidak dapat membuat, mengubah, atau melihat reservasi.
+        action memberi tahu frontend tombol apa yang pantas ditampilkan: book (ke /pesan), lookup (ke /cek-booking),
+        contact (hubungi studio), greeting, answer, atau unsure (asisten ragu akan maksud pertanyaan).
+        source fallback berarti Gemini gagal dan jawaban berupa teks tetap per topik.
+        503 CHATBOT_UNAVAILABLE bila layanan AI belum diatur, lambat (lebih dari AE_TIMEOUT_MS), atau mati; fitur lain tidak
+        terpengaruh.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/ChatbotAsk' }
+      responses:
+        '200':
+          description: Jawaban asisten
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data: { $ref: '#/components/schemas/ChatbotAnswer' }
+        '422': { $ref: '#/components/responses/ValidationError' }
+        '429': { $ref: '#/components/responses/RateLimited' }
+        '503':
+          description: Layanan AI tidak tersedia (CHATBOT_UNAVAILABLE)
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+              example: { error: { code: CHATBOT_UNAVAILABLE, message: 'Asisten sedang tidak tersedia. Coba lagi nanti.' } }
 
   /auth/login:
     post:
@@ -1115,6 +1150,18 @@ components:
               nullable: true
               description: Tautan wa.me ke nomor studio (STUDIO_WHATSAPP_NUMBER) dengan pesan konfirmasi terisi; null bila nomor studio belum diatur
               example: 'https://wa.me/6281200000000?text=Halo%20The%20Nail%20Palace'
+    ChatbotAsk:
+      type: object
+      required: [question]
+      properties:
+        question: { type: string, minLength: 1, maxLength: 500, example: Berapa harga Manicure Basic? }
+    ChatbotAnswer:
+      type: object
+      required: [answer, action, source]
+      properties:
+        answer: { type: string, description: 'Teks untuk ditampilkan; dapat memuat baris baru dan tautan' }
+        action: { type: string, enum: [answer, book, lookup, greeting, contact, unsure] }
+        source: { type: string, enum: [gemini, fallback] }
     BusinessHour:
       type: object
       required: [day_of_week, is_open]

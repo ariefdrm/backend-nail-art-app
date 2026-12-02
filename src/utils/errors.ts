@@ -7,6 +7,7 @@ export type ErrorCode =
   | "INVALID_STATUS_TRANSITION"
   | "BLOCK_HAS_BOOKINGS"
   | "RATE_LIMITED"
+  | "CHATBOT_UNAVAILABLE"
   | "INTERNAL_ERROR";
 
 export interface ErrorDetail {
@@ -66,6 +67,10 @@ export class AppError extends Error {
 
   static rateLimited(message = "Terlalu banyak permintaan, coba lagi nanti"): AppError {
     return new AppError("RATE_LIMITED", 429, message);
+  }
+
+  static chatbotUnavailable(message = "Asisten sedang tidak tersedia. Coba lagi nanti."): AppError {
+    return new AppError("CHATBOT_UNAVAILABLE", 503, message);
   }
 
   static invalidStatusTransition(message = "Perubahan status tidak diizinkan"): AppError {

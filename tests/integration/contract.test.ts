@@ -5,6 +5,7 @@ import { addDays, jakartaDayStart, toJakartaIso } from "../../src/utils/datetime
 import { disconnectPrisma } from "../../src/utils/prisma.js";
 import { at, cleanDatabase, createTestPrisma, seedBase, testDatabaseUrl } from "../helpers/db.js";
 import { checkResponse, documentedOperations } from "../helpers/contract.js";
+import { GEMINI_REPLY, startFakeAe, type FakeAe } from "../helpers/fake-ae.js";
 import { api, startServer, type TestServer } from "../helpers/http.js";
 
 const suite = testDatabaseUrl ? describe : describe.skip;
@@ -22,6 +23,7 @@ type Json = Record<string, any>;
 suite("API contract", () => {
   const prisma = testDatabaseUrl ? createTestPrisma() : (undefined as never);
   let server: TestServer;
+  let ae: FakeAe;
   let base: Awaited<ReturnType<typeof seedBase>>;
   let token: string;
   let refreshToken: string;
@@ -559,5 +561,23 @@ suite("API contract", () => {
       "/admin/dashboard/summary",
       401,
     );
+  });
+
+  test("chatbot", async () => {
+    ae = await startFakeAe();
+    try {
+      const ok = await expectContract(
+        await anon().post("/chatbot", { question: "Berapa harga?" }),
+        "POST",
+        "/chatbot",
+        200,
+      );
+      expect(ok["data"].answer).toBe(GEMINI_REPLY.jawaban);
+      await expectContract(await anon().post("/chatbot", {}), "POST", "/chatbot", 422);
+      ae.reply({ status: 500, body: {} });
+      await expectContract(await anon().post("/chatbot", { question: "Halo" }), "POST", "/chatbot", 503);
+    } finally {
+      await ae.close();
+    }
   });
 });

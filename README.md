@@ -96,6 +96,7 @@ All variables are documented in [`.env.example`](./.env.example). The server ref
 - WhatsApp confirmation: `STUDIO_WHATSAPP_NUMBER` (optional; `POST /bookings` then returns a `wa.me` link to the studio)
 - Rate limits and docs: `RATE_LIMIT_*_MAX`, `DOCS_USER`, `DOCS_PASSWORD`
 - Notifications and Web Push: `NOTIFY_UNCONFIRMED_AFTER_MINUTES`, `NOTIFY_UPCOMING_MINUTES_BEFORE`, `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`, `VAPID_SUBJECT` (all three or none; generate with `bunx web-push generate-vapid-keys`)
+- AI service (chatbot): `AE_BASE_URL`, `AE_INTERNAL_KEY`, `AE_TIMEOUT_MS`, `RATE_LIMIT_CHATBOT_MAX`; for the AI container in `compose.dev.yaml` (`--profile ai`) also `GEMINI_API_KEY`
 - Seed: `ADMIN_SEED_EMAIL`, `ADMIN_SEED_PASSWORD` (>= 12 chars)
 
 ## Scripts

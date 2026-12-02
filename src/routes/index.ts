@@ -7,6 +7,7 @@ import availabilityRoutes from "./availability.routes.js";
 import authRoutes from "./auth.routes.js";
 import bookingRoutes from "./booking.routes.js";
 import catalogRoutes from "./catalog.routes.js";
+import chatbotRoutes from "./chatbot.routes.js";
 import dashboardRoutes from "./dashboard.routes.js";
 import exportRoutes from "./export.routes.js";
 import notificationRoutes from "./notification.routes.js";
@@ -31,6 +32,7 @@ v1.use("/admin", pushRoutes);
 v1.use(catalogRoutes);
 v1.use(availabilityRoutes);
 v1.use(bookingRoutes);
+v1.use(chatbotRoutes);
 v1.use("/admin", adminCatalogRoutes);
 routes.use("/api/v1", v1);
 

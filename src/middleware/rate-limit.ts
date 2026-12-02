@@ -47,6 +47,12 @@ export const bookingLookupLimiter = createRateLimiter({
   limit: () => getEnv().RATE_LIMIT_LOOKUP_MAX,
 });
 
+/** Each question costs a Gemini call (free tier quota), so it gets a tighter limit than the rest of the API. */
+export const chatbotLimiter = createRateLimiter({
+  windowMs: 10 * MINUTE_MS,
+  limit: () => getEnv().RATE_LIMIT_CHATBOT_MAX,
+});
+
 /** A generous ceiling over the whole API. */
 export const generalLimiter = createRateLimiter({
   windowMs: MINUTE_MS,

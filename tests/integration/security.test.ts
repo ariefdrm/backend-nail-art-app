@@ -112,6 +112,10 @@ describe("the real app", () => {
       expect(policyOf(await postJson("/api/v1/bookings", {}))).toBe("100000;w=3600");
     });
 
+    test("asking the chatbot uses the 10 minute window", async () => {
+      expect(policyOf(await postJson("/api/v1/chatbot", {}))).toBe("100000;w=600");
+    });
+
     test("looking up and cancelling a booking use the 15 minute lookup window", async () => {
       expect(policyOf(await call("/api/v1/bookings/NP-20261110-ABCD"))).toBe("100000;w=900");
       const cancel = await call("/api/v1/bookings/NP-20261110-ABCD/cancel", {
