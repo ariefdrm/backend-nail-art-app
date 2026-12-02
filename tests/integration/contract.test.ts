@@ -131,6 +131,7 @@ suite("API contract", () => {
       customer_phone: "0812345678" + "9",
     };
     const created = await expectContract(await anon().post("/bookings", body), "POST", "/bookings", 201);
+    expect(created["data"].whatsapp_url).toStartWith("https://wa.me/6281200000000?text=");
     const code = created["data"].booking_code;
 
     await expectContract(

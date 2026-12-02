@@ -103,6 +103,7 @@ Prioritas: **P0** = wajib MVP, **P1** = sangat diinginkan, **P2** = jika waktu c
 - Harga disalin ke `total_price` saat booking (snapshot).
 - Tanggal di masa lalu atau melebihi `MAX_ADVANCE_DAYS` ditolak (`422`).
 - Nomor HP dinormalisasi ke format E.164 sebelum disimpan.
+- Respons pembuatan reservasi memuat `whatsapp_url`: tautan `wa.me` ke nomor studio (`STUDIO_WHATSAPP_NUMBER`) dengan pesan konfirmasi terisi (nama, kode booking, layanan, waktu WIB; tanpa nomor HP). Frontend meminta customer membukanya sebelum menampilkan tiket. Reservasi sudah tersimpan dan slot sudah terkunci sebelum langkah itu; sistem tidak mengirim pesan dan tidak dapat memastikan pesan terkirim. Bila nomor studio kosong, nilainya `null`.
 
 **FR-09 Jam operasional dan blokir waktu**
 - Jam operasional mingguan memuat tepat 7 hari (0 = Minggu sampai 6 = Sabtu); hari buka wajib punya `open_time` < `close_time`, dan jam istirahat (`break_start` / `break_end`) bersifat opsional, harus berpasangan, dan berada di dalam jam buka. Perubahan bersifat atomik dan hanya berlaku untuk slot ke depan; reservasi yang sudah ada tidak berubah.
@@ -444,6 +445,7 @@ Reverse proxy dengan HTTPS (Caddy/Nginx) tidak termasuk dalam dua compose ini; l
 | `BOOKING_BUFFER_MINUTES` | `15` | Jeda antar-reservasi |
 | `MAX_ADVANCE_DAYS` | `60` | Batas pemesanan ke depan |
 | `CANCEL_MIN_HOURS_BEFORE` | `0` | |
+| `STUDIO_WHATSAPP_NUMBER` | kosong | Nomor WhatsApp studio untuk pesan konfirmasi dari customer (08..., 62..., atau +62...); kosong = tidak ada tautan |
 | `ADMIN_SEED_EMAIL`, `ADMIN_SEED_PASSWORD` | | Hanya untuk seed |
 
 Semua variabel divalidasi di `config/env.ts` saat boot; aplikasi **gagal start** jika ada yang hilang atau tidak valid. `.env.*` tidak di-commit; hanya `.env.example`.

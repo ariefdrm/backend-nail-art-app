@@ -131,6 +131,30 @@ beforeEach(() => {
   createBehaviour = (data) => ({ created: true, booking: bookingRow({ artistId: data["artistId"] }) });
 });
 
+describe("createBooking WhatsApp confirmation link", () => {
+  beforeEach(() => {
+    bookableService = serviceRow;
+    slots = [slot([A1])];
+    createBehaviour = () => ({ created: true, booking: bookingRow() });
+  });
+
+  test("links to the studio number with the booking prefilled and no customer phone", async () => {
+    const result = await createBooking(input(), { ...options, studioWhatsApp: "+6281200000000" });
+
+    const url = new URL(result.whatsapp_url ?? "");
+    expect(url.origin + url.pathname).toBe("https://wa.me/6281200000000");
+    expect(url.searchParams.get("text")).toBe(
+      "Halo The Nail Palace, saya Siti ingin konfirmasi booking NP-20261110-A7K2: Gel Polish, " +
+        "Selasa, 10 November 2026 pukul 10.00 WIB. Terima kasih.",
+    );
+  });
+
+  test("is null when the studio has no number", async () => {
+    const result = await createBooking(input(), { ...options, studioWhatsApp: null });
+    expect(result.whatsapp_url).toBeNull();
+  });
+});
+
 describe("createBooking", () => {
   test("creates a pending booking with a price snapshot, the end time and the buffer", async () => {
     const result = await createBooking(input({ customer_note: "", reference_image_url: null }), options);
