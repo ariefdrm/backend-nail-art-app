@@ -87,6 +87,7 @@ Prioritas: **P0** = wajib MVP, **P1** = sangat diinginkan, **P2** = jika waktu c
 | FR-14 | Dokumentasi interaktif dari `openapi.yaml` | P1 | `GET /docs` (hanya non-production atau dilindungi) |
 | FR-15 | Ekspor reservasi ke CSV untuk tim data science | P2 | `GET /admin/export/bookings.csv` |
 | FR-16 | Titik sambung skor risiko no-show dari layanan ML | P2 | field opsional pada booking |
+| FR-18 | Asisten chatbot untuk customer: backend meneruskan pertanyaan ke layanan AI (classifier + Gemini) dan mengembalikan jawaban; reservasi tidak bergantung padanya | P2 | `POST /chatbot` |
 | FR-17 | Notifikasi pembaruan untuk admin: kotak masuk dalam aplikasi dan Web Push (reservasi baru, dibatalkan customer, belum dikonfirmasi, pengingat jadwal) | P1 | `/admin/notifications*`, `/admin/push-subscriptions`, `/admin/push/public-key` |
 
 ### 4.1 Kriteria penerimaan inti
@@ -136,6 +137,14 @@ Prioritas: **P0** = wajib MVP, **P1** = sangat diinginkan, **P2** = jika waktu c
 - Memuat kolom turunan untuk analisis: `lead_time_hours`, `confirmation_minutes`, `status_changes`, `last_status_change_at`, dan `cancelled_by`. Daftar kolom lengkap ada di `openapi.yaml`.
 - Sel teks yang diawali `=`, `+`, `-`, atau `@` diberi awalan `'` agar tidak dijalankan sebagai rumus oleh aplikasi spreadsheet.
 - FR-16 (titik sambung skor risiko no-show) belum dikerjakan: menunggu jawaban pertanyaan terbuka nomor 7.
+
+**FR-18 Asisten chatbot**
+- Backend adalah perantara: browser memanggil `POST /chatbot`, backend memanggil layanan AI (repo `ai-service-nail-art-app`, kontrak `kontrak-api-ae-v0.2`) lewat `AE_BASE_URL` dengan header `X-Internal-Key`. Frontend tidak memanggil layanan AI langsung.
+- Hanya teks pertanyaan yang dikirim (tanpa nama, nomor HP, atau kode booking) dan isinya tidak dicatat di log. Respons memuat `answer`, `action` (`answer`, `book`, `lookup`, `greeting`, `contact`, `unsure`) dan `source` (`gemini` atau `fallback`); label dan skor classifier tidak diteruskan.
+- Pertanyaan 1-500 karakter (spasi dirapikan), dibatasi `RATE_LIMIT_CHATBOT_MAX` (20 per 10 menit per IP) karena tiap pertanyaan memakai kuota Gemini.
+- Timeout `AE_TIMEOUT_MS` (30 detik) tanpa percobaan ulang (layanan AI sudah mengulang Gemini sendiri). Layanan AI belum diatur, lambat, atau mati: `503 CHATBOT_UNAVAILABLE`. Reservasi, cek status, dan dasbor tidak boleh terpengaruh.
+- Asisten tidak membuat, mengubah, atau melihat reservasi, dan bukan integrasi WhatsApp. Ini bukan FR-16: skor risiko no-show tetap belum dibangun.
+- Jawaban asisten hanya sebaik data di layanan AI (`knowledge.json`: layanan, harga, jam); harga dan jam di aplikasi harus disamakan dengan katalog itu.
 
 **FR-17 Notifikasi admin**
 - Pemicu tambahan: reservasi aktif yang bertabrakan dengan blokir waktu (`schedule_conflict`, sekali per reservasi). Reservasi yang dibuat atau dibatalkan admin sendiri tidak memicu notifikasi.
@@ -438,6 +447,8 @@ Reverse proxy dengan HTTPS (Caddy/Nginx) tidak termasuk dalam dua compose ini; l
 | `RATE_LIMIT_LOGIN_MAX` / `RATE_LIMIT_BOOKING_MAX` / `RATE_LIMIT_LOOKUP_MAX` / `RATE_LIMIT_GENERAL_MAX` | `10` / `10` / `30` / `300` | Batas permintaan per IP per jendela: login (hanya yang gagal, 15 menit), buat reservasi (1 jam), cek/batal reservasi (15 menit), seluruh API (1 menit) |
 | `NOTIFY_UNCONFIRMED_AFTER_MINUTES` / `NOTIFY_UPCOMING_MINUTES_BEFORE` | `15` / `120` | Menit sebelum reservasi `pending` diingatkan, dan menit sebelum reservasi `confirmed` dimulai untuk pengingat jadwal (FR-17) |
 | `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`, `VAPID_SUBJECT` | kosong | Web Push (FR-17): ketiganya diisi atau tidak sama sekali; kosong = Web Push mati. `VAPID_SUBJECT` berupa `mailto:` atau URL https; kunci dibuat dengan `bunx web-push generate-vapid-keys` |
+| `AE_BASE_URL`, `AE_INTERNAL_KEY`, `AE_TIMEOUT_MS` | kosong, kosong, `30000` | Layanan AI untuk chatbot (FR-18). `AE_BASE_URL` http(s) tanpa `/` di akhir; kosong = chatbot menjawab `503` dan fitur lain tidak berubah. `AE_INTERNAL_KEY` harus sama dengan milik layanan AI |
+| `RATE_LIMIT_CHATBOT_MAX` | `20` | Pertanyaan chatbot per IP per 10 menit |
 | `DOCS_USER`, `DOCS_PASSWORD` | `docs` / kosong | `/docs` terbuka di luar production; di production hanya aktif bila `DOCS_PASSWORD` (≥ 12 karakter) diisi, dengan HTTP Basic auth |
 | `TZ` | `Asia/Jakarta` | |
 | `LOG_LEVEL` | `info` | |

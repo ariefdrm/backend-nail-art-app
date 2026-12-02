@@ -17,6 +17,11 @@ process.env.RATE_LIMIT_LOGIN_MAX = "100000";
 process.env.RATE_LIMIT_BOOKING_MAX = "100000";
 process.env.RATE_LIMIT_LOOKUP_MAX = "100000";
 process.env.RATE_LIMIT_GENERAL_MAX = "100000";
+process.env.RATE_LIMIT_CHATBOT_MAX = "100000";
+// The chatbot talks to a fake AI service that the integration tests start on this port.
+process.env.AE_BASE_URL = "http://127.0.0.1:18765";
+process.env.AE_INTERNAL_KEY = "test-ae-key";
+process.env.AE_TIMEOUT_MS = "2000";
 process.env.JWT_REFRESH_SECRET ??= "test-refresh-secret-test-refresh-secret-0123";
 // Integration tests talk to the dedicated test database only.
 process.env.DATABASE_URL = process.env.DATABASE_URL_TEST ?? "postgresql://unused:unused@127.0.0.1:1/unused";

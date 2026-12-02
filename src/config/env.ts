@@ -62,11 +62,24 @@ const baseSchema = z.object({
       .regex(/^(mailto:[^\s@]+@[^\s@]+|https:\/\/\S+)$/, "must be mailto:you@example.com or an https URL")
       .optional(),
   ),
+  // AI service (chatbot, see documents/openapi.yaml POST /chatbot). Without AE_BASE_URL the chatbot answers 503 and
+  // nothing else changes: booking never depends on it. AE_INTERNAL_KEY must equal the AI service's AE_INTERNAL_KEY.
+  AE_BASE_URL: z.preprocess(
+    blankToUndefined,
+    z
+      .url({ protocol: /^https?$/ })
+      .transform((value) => value.replace(/\/+$/, ""))
+      .optional(),
+  ),
+  AE_INTERNAL_KEY: z.preprocess(blankToUndefined, z.string().min(1).optional()),
+  // The AI service stops its Gemini attempts after 25 s, so 30 s covers one full round.
+  AE_TIMEOUT_MS: z.coerce.number().int().min(1000).max(120_000).default(30_000),
   // Requests per IP in each window (windows are fixed in middleware/rate-limit.ts).
   RATE_LIMIT_LOGIN_MAX: z.coerce.number().int().positive().default(10),
   RATE_LIMIT_BOOKING_MAX: z.coerce.number().int().positive().default(10),
   RATE_LIMIT_LOOKUP_MAX: z.coerce.number().int().positive().default(30),
   RATE_LIMIT_GENERAL_MAX: z.coerce.number().int().positive().default(300),
+  RATE_LIMIT_CHATBOT_MAX: z.coerce.number().int().positive().default(20),
   // Number of reverse proxies in front of the app (so `req.ip` is the client, not the proxy).
   // Unset: 1 in production (the supported deployment sits behind one HTTPS proxy), 0 elsewhere.
   TRUST_PROXY: z.preprocess(blankToUndefined, z.coerce.number().int().min(0).max(10).optional()),

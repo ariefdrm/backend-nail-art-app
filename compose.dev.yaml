@@ -15,6 +15,8 @@ services:
       NODE_ENV: development
       DATABASE_URL: postgresql://${POSTGRES_USER}:${POSTGRES_PASSWORD}@db:5432/${POSTGRES_DB}
       DATABASE_URL_TEST: postgresql://${POSTGRES_USER}:${POSTGRES_PASSWORD}@db:5432/${POSTGRES_DB}_test
+      # The chatbot's AI service (profile `ai` below). Not in depends_on: booking must work without it.
+      AE_BASE_URL: http://ai:8000
     restart: unless-stopped
     volumes:
       # :Z relabels for SELinux (Podman); with rootless Podman also run with --userns=keep-id
@@ -51,6 +53,41 @@ services:
     networks:
       - app_networks
 
+  # AI service of the AI engineers (classifier + Gemini), in its own repository next to this one:
+  #   ../ai-service-nail-art-app. It is mounted read-only and never modified from here.
+  # Start it with: docker compose -f compose.dev.yaml --profile ai up -d
+  # Needs GEMINI_API_KEY in .env for generated answers (without it the assistant answers with fixed text), and
+  # AE_INTERNAL_KEY in .env, shared with the backend. The first start installs the Python packages (a few minutes).
+  ai:
+    image: docker.io/library/python:3.13-slim
+    profiles: ["ai"]
+    working_dir: /app
+    init: true
+    environment:
+      GEMINI_API_KEY: ${GEMINI_API_KEY:-}
+      AE_INTERNAL_KEY: ${AE_INTERNAL_KEY:-}
+      PYTHONDONTWRITEBYTECODE: "1"
+      PIP_DISABLE_PIP_VERSION_CHECK: "1"
+    volumes:
+      - ../ai-service-nail-art-app:/app:ro,z
+      - ai_pip_cache:/root/.cache/pip
+    command: sh -c "pip install -r requirements.txt && uvicorn app.main:app --host 0.0.0.0 --port 8000"
+    ports:
+      - "8000:8000"
+    restart: unless-stopped
+    healthcheck:
+      test:
+        - CMD
+        - python
+        - -c
+        - "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health', timeout=3)"
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 180s
+    networks:
+      - app_networks
+
   adminer:
     image: docker.io/adminer:latest
     profiles: ["tools"]
@@ -68,3 +105,4 @@ networks:
 
 volumes:
   db_data:
+  ai_pip_cache:

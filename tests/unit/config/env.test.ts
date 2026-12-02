@@ -56,6 +56,24 @@ describe("parseEnv", () => {
     expect(() => parseEnv({ ...valid, STUDIO_WHATSAPP_NUMBER: "12345" })).toThrow(EnvError);
   });
 
+  test("the AI service settings are optional, a trailing slash is dropped, and bad values are rejected", () => {
+    const off = parseEnv(valid);
+    expect([off.AE_BASE_URL, off.AE_INTERNAL_KEY, off.AE_TIMEOUT_MS, off.RATE_LIMIT_CHATBOT_MAX]).toEqual([
+      undefined,
+      undefined,
+      30_000,
+      20,
+    ]);
+    expect(parseEnv({ ...valid, AE_BASE_URL: "", AE_INTERNAL_KEY: "" }).AE_BASE_URL).toBeUndefined();
+
+    const on = parseEnv({ ...valid, AE_BASE_URL: "http://ai:8000/", AE_INTERNAL_KEY: "k", AE_TIMEOUT_MS: "5000" });
+    expect([on.AE_BASE_URL, on.AE_INTERNAL_KEY, on.AE_TIMEOUT_MS]).toEqual(["http://ai:8000", "k", 5000]);
+
+    for (const bad of [{ AE_BASE_URL: "ai:8000" }, { AE_BASE_URL: "ftp://ai" }, { AE_TIMEOUT_MS: "10" }]) {
+      expect(() => parseEnv({ ...valid, ...bad })).toThrow(EnvError);
+    }
+  });
+
   test("DOCS_PASSWORD must be at least 12 characters when set", () => {
     expect(() => parseEnv({ ...valid, DOCS_PASSWORD: "short" })).toThrow(EnvError);
     expect(parseEnv({ ...valid, DOCS_PASSWORD: "a-long-enough-password" }).DOCS_PASSWORD).toBe(
