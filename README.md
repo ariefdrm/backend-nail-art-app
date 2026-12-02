@@ -4,6 +4,18 @@ Backend REST API for **The Nail Palace**, a single-owner nail art studio in Jamb
 
 Stack: Express 5, TypeScript (strict), Bun (development), Prisma ORM 7 with `@prisma/adapter-pg`, PostgreSQL, zod. Production runs the `tsc` output on Node.js 26.
 
+## The problem this solves
+
+The Nail Palace is run by one person, and reservations are handled by hand over WhatsApp and Instagram. That causes three problems (PRD section 1):
+
+| Problem today | What the backend does about it |
+| --- | --- |
+| **Double-booked schedules.** Slots are tracked by memory or a chat history, so two customers can end up with the same artist and time. | A PostgreSQL `EXCLUDE USING gist` constraint makes an overlap impossible, even for simultaneous requests. A buffer between bookings and blocked time are checked under a shared advisory lock. A taken slot answers `409 SLOT_UNAVAILABLE`. |
+| **Time lost answering chats.** The owner repeats the same answers about services, prices, hours and free slots. | Customers see services and free slots and book by themselves, without an account. A chatbot answers common questions (services, prices, opening hours, how to book) so fewer of them reach the owner. |
+| **No-shows and slow confirmation.** Empty slots when customers do not come, and no overview of what is booked. | The owner confirms, reschedules or cancels bookings in one place, gets notifications (inbox and Web Push) for new, cancelled and unconfirmed bookings, and sends reminders through a ready-made `wa.me` link. The dashboard reports the no-show rate, the share of online bookings and the confirmation time. |
+
+What it deliberately does not do: online payment or deposits, automatic WhatsApp messages (only `wa.me` links), customer accounts, or a no-show risk score (FR-16 is not built). The effect on no-shows and chat volume has not been measured yet: it needs real usage data from the studio.
+
 > [!IMPORTANT]
 > Contributor Guide: Before contributing to this project, please read the [![Git Workflow](https://img.shields.io/badge/Contribution-Git_Workflow-blue?logo=git)](./GIT_WORKFLOW.md) to understand our branching strategy, commit conventions, and pull request process.
 
@@ -11,7 +23,7 @@ Stack: Express 5, TypeScript (strict), Bun (development), Prisma ORM 7 with `@pr
 
 | Document                                                      | Purpose                                                                 |
 | ------------------------------------------------------------- | ----------------------------------------------------------------------- |
-| [`PRD_Backend_The_Nail_Palace.md`](./PRD_Backend_The_Nail_Palace.md) | Requirements (FR-01..FR-17, in Indonesian), architecture, test strategy |
+| [`PRD_Backend_The_Nail_Palace.md`](./PRD_Backend_The_Nail_Palace.md) | Requirements (FR-01..FR-18, in Indonesian), architecture, test strategy |
 | [`documents/openapi.yaml`](./documents/openapi.yaml)          | API contract. If it conflicts with the PRD, the contract wins           |
 | [`GIT_WORKFLOW.md`](./GIT_WORKFLOW.md)                        | Branches, commit convention, PR process                                 |
 | [`CLAUDE.md`](./CLAUDE.md)                                    | Architecture, conventions and decisions already made                    |
@@ -35,6 +47,8 @@ The backend is built module by module (one module = one branch = one PR into `de
 | 11  | CSV export (FR-15)                                            | `GET /admin/export/bookings.csv` (no personal data)                           | Done (FR-16 risk score not built, waits for PRD question 7) |
 | 12a | Notifications (FR-17)                                         | In-app inbox, event notifications, 60 s scheduler                             | Done                          |
 | 12b | Web Push (FR-17)                                              | VAPID, push subscriptions, push sender                                        | Done                          |
+| 13  | Booking WhatsApp confirm                                      | `POST /bookings` returns `whatsapp_url` (customer-to-studio `wa.me` message)  | Done                          |
+| 14  | Chatbot (FR-18)                                               | `POST /chatbot` relays a question to the AI service; `503` when it is down    | Done                          |
 
 Still open: services and real business hours are not seeded yet (waiting for the owner's `services.csv` / `jam_operasional.csv`), and deploy location, HTTPS reverse proxy and database backup (PRD section 14) are undecided.
 
@@ -44,6 +58,7 @@ Still open: services and real business hours are not seeded yet (waiting for the
 - **No double booking**: enforced in PostgreSQL by an `EXCLUDE USING gist` constraint (`23P01` maps to `409 SLOT_UNAVAILABLE`), plus a `BOOKING_BUFFER_MINUTES` buffer and blocked-slot check under a shared advisory lock.
 - **Admin**: JWT auth with rotating refresh tokens, booking management (confirm, complete, cancel, no-show, reschedule, manual booking), catalog CRUD, business hours, blocked slots with conflict preview (`409 BLOCK_HAS_BOOKINGS`), dashboard metrics, CSV export.
 - **Notifications**: inbox with per-admin read state, a scheduler for unconfirmed / upcoming / schedule-conflict reminders, and Web Push (enabled only when the VAPID variables are set).
+- **Chatbot**: `POST /chatbot` forwards one question to the AI service (`ai-service-nail-art-app`, classifier + Gemini) and returns `answer`, `action` and `source`. It is optional: without `AE_BASE_URL`, or when the AI service is slow or down, it answers `503 CHATBOT_UNAVAILABLE` and booking is unaffected. Questions are never logged.
 - **Security**: rate limits (login, booking, lookup, whole API), helmet, CORS allowlist, `/docs` protected by Basic auth in production, contract tests against `openapi.yaml`.
 
 ## Endpoints
@@ -52,7 +67,7 @@ Everything is mounted at `/api/v1`; `/health/live` and `/health/ready` sit outsi
 
 | Area          | Endpoints                                                                                                              |
 | ------------- | ---------------------------------------------------------------------------------------------------------------------- |
-| Public        | `GET /services`, `GET /services/{id}`, `GET /artists`, `GET /availability`, `POST /bookings`, `GET /bookings/{booking_code}`, `POST /bookings/{booking_code}/cancel` |
+| Public        | `GET /services`, `GET /services/{id}`, `GET /artists`, `GET /availability`, `POST /bookings`, `GET /bookings/{booking_code}`, `POST /bookings/{booking_code}/cancel`, `POST /chatbot` |
 | Auth          | `POST /auth/login`, `/auth/refresh`, `/auth/logout`, `/auth/logout-all`, `GET /auth/me`                                |
 | Admin booking | `GET/POST /admin/bookings`, `GET/PATCH /admin/bookings/{id}`, `PATCH /admin/bookings/{id}/status`                      |
 | Admin catalog | `/admin/services[/{id}]`, `/admin/artists[/{id}]`                                                                      |
