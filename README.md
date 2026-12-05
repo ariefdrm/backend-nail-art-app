@@ -4,6 +4,17 @@ Backend REST API for **The Nail Palace**, a single-owner nail art studio in Jamb
 
 Stack: Express 5, TypeScript (strict), Bun (development), Prisma ORM 7 with `@prisma/adapter-pg`, PostgreSQL, zod. Production runs the `tsc` output on Node.js 26.
 
+## Live
+
+| What | Address |
+| --- | --- |
+| Web app | <https://the-nail-palace.vercel.app> |
+| API, health check | <https://43-134-118-210.sslip.io/health/ready> |
+| API base URL | `https://43-134-118-210.sslip.io/api/v1` |
+| Data science dashboard | <https://datasciencs-nail-art.streamlit.app/> |
+
+The API, PostgreSQL and the AI service run as containers on one Tencent Cloud Lighthouse server, behind Caddy for HTTPS. The AI service is reachable only from the backend.
+
 ## The problem this solves
 
 The Nail Palace is run by one person, and reservations are handled by hand over WhatsApp and Instagram. That causes three problems (PRD section 1):
@@ -51,7 +62,7 @@ The backend is built module by module (one module = one branch = one PR into `de
 | 14  | Chatbot (FR-18)                                               | `POST /chatbot` relays a question to the AI service; `503` when it is down    | Done                          |
 | 15  | Chatbot history (FR-18)                                       | Answered questions saved in `chat_logs` (phones masked), owner reads them at `GET /admin/chatbot/logs` | Done                          |
 
-Still open: services and real business hours are not seeded yet (waiting for the owner's `services.csv` / `jam_operasional.csv`), and deploy location, HTTPS reverse proxy and database backup (PRD section 14) are undecided.
+Still open: the seeded services and business hours come from the data science team's files and need the owner's confirmation; database backup (PRD section 14) is still manual. The deploy location and HTTPS proxy are settled (see Live).
 
 ## Features
 
