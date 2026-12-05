@@ -16,3 +16,11 @@ export function normalizePhone(raw: string): string | null {
   // Mobile numbers start with 8 and have 9 to 13 digits after the country code.
   return /^8\d{8,12}$/.test(national) ? `+62${national}` : null;
 }
+
+// An Indonesian mobile number inside free text: 08..., 62... or +62..., with the separators people type.
+const PHONE_IN_TEXT = /(?<![\d+])(?:\+?62|0)[\s\-.()]*8(?:[\s\-.()]*\d){7,12}(?!\d)/g;
+
+/** Replaces every Indonesian mobile number in free text, so the text can be stored without it. */
+export function maskPhoneNumbers(text: string): string {
+  return text.replace(PHONE_IN_TEXT, "[nomor disamarkan]");
+}

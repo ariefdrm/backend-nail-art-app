@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { normalizePhone } from "../../../src/utils/phone.js";
+import { maskPhoneNumbers, normalizePhone } from "../../../src/utils/phone.js";
 
 describe("normalizePhone", () => {
   test("turns 08..., 62... and +62... into the same E.164 number", () => {
@@ -21,5 +21,18 @@ describe("normalizePhone", () => {
     expect(normalizePhone("0812abc4567")).toBeNull();
     expect(normalizePhone("")).toBeNull();
     expect(normalizePhone("812345678901")).toBeNull(); // no prefix
+  });
+});
+
+describe("maskPhoneNumbers", () => {
+  test("masks Indonesian mobile numbers in every common spelling", () => {
+    expect(maskPhoneNumbers("WA 081234567890 ya")).toBe("WA [nomor disamarkan] ya");
+    expect(maskPhoneNumbers("+62 812-3456-7890")).toBe("[nomor disamarkan]");
+    expect(maskPhoneNumbers("6281234567890 atau 0812.3456.789")).toBe("[nomor disamarkan] atau [nomor disamarkan]");
+  });
+
+  test("keeps prices, dates, booking codes and short numbers", () => {
+    const text = "Harga Rp 150.000, tanggal 2026-12-08, kode NP-20261208-0001, jam 10.00";
+    expect(maskPhoneNumbers(text)).toBe(text);
   });
 });

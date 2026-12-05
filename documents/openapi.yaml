@@ -184,6 +184,9 @@ paths:
         source fallback berarti Gemini gagal dan jawaban berupa teks tetap per topik.
         503 CHATBOT_UNAVAILABLE bila layanan AI belum diatur, lambat (lebih dari AE_TIMEOUT_MS), atau mati; fitur lain tidak
         terpengaruh.
+        Setiap pertanyaan yang terjawab disimpan sebagai riwayat (tabel chat_logs: pertanyaan dengan nomor HP disamarkan,
+        jawaban, action, source, waktu respons). Pertanyaan yang ditolak (422) atau gagal (503) tidak disimpan. Gagal
+        menyimpan riwayat tidak mengubah jawaban.
       requestBody:
         required: true
         content:
@@ -333,6 +336,36 @@ paths:
                   data: { $ref: '#/components/schemas/Admin' }
         '401': { $ref: '#/components/responses/Unauthorized' }
 
+  /admin/chatbot/logs:
+    get:
+      tags: [Admin]
+      summary: Riwayat chatbot (khusus owner)
+      description: |
+        Pertanyaan customer yang berhasil dijawab chatbot, terbaru dulu. Nomor HP di pertanyaan sudah disamarkan saat
+        disimpan. date_from/date_to (WIB, inklusif) menyaring berdasarkan created_at; date_from tidak boleh setelah
+        date_to (422). q mencari teks di pertanyaan dan jawaban (tidak peka huruf besar/kecil). Staff mendapat 403.
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - { name: date_from, in: query, schema: { type: string, format: date } }
+        - { name: date_to, in: query, schema: { type: string, format: date } }
+        - { name: action, in: query, schema: { type: string, enum: [answer, book, lookup, greeting, contact, unsure] } }
+        - { name: source, in: query, schema: { type: string, enum: [gemini, fallback] } }
+        - { name: q, in: query, description: Cari di pertanyaan/jawaban, schema: { type: string, minLength: 1, maxLength: 100 } }
+        - { name: page, in: query, schema: { type: integer, default: 1, minimum: 1 } }
+        - { name: per_page, in: query, schema: { type: integer, default: 20, minimum: 1, maximum: 100 } }
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data: { type: array, items: { $ref: '#/components/schemas/ChatLog' } }
+                  meta: { $ref: '#/components/schemas/Pagination' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '422': { $ref: '#/components/responses/ValidationError' }
   /admin/bookings:
     get:
       tags: [Admin]
@@ -1162,6 +1195,17 @@ components:
         answer: { type: string, description: 'Teks untuk ditampilkan; dapat memuat baris baru dan tautan' }
         action: { type: string, enum: [answer, book, lookup, greeting, contact, unsure] }
         source: { type: string, enum: [gemini, fallback] }
+    ChatLog:
+      type: object
+      required: [id, question, answer, action, source, response_ms, created_at]
+      properties:
+        id: { type: string, format: uuid }
+        question: { type: string, description: 'Pertanyaan customer; nomor HP diganti [nomor disamarkan]', example: 'Jam buka hari Minggu?' }
+        answer: { type: string }
+        action: { type: string, enum: [answer, book, lookup, greeting, contact, unsure] }
+        source: { type: string, enum: [gemini, fallback] }
+        response_ms: { type: integer, minimum: 0, description: Lama layanan AI menjawab (milidetik) }
+        created_at: { type: string, format: date-time, example: '2026-12-05T14:30:00+07:00' }
     BusinessHour:
       type: object
       required: [day_of_week, is_open]
