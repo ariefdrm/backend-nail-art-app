@@ -49,6 +49,7 @@ The backend is built module by module (one module = one branch = one PR into `de
 | 12b | Web Push (FR-17)                                              | VAPID, push subscriptions, push sender                                        | Done                          |
 | 13  | Booking WhatsApp confirm                                      | `POST /bookings` returns `whatsapp_url` (customer-to-studio `wa.me` message)  | Done                          |
 | 14  | Chatbot (FR-18)                                               | `POST /chatbot` relays a question to the AI service; `503` when it is down    | Done                          |
+| 15  | Chatbot history (FR-18)                                       | Answered questions saved in `chat_logs` (phones masked), owner reads them at `GET /admin/chatbot/logs` | Done                          |
 
 Still open: services and real business hours are not seeded yet (waiting for the owner's `services.csv` / `jam_operasional.csv`), and deploy location, HTTPS reverse proxy and database backup (PRD section 14) are undecided.
 

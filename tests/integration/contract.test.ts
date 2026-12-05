@@ -429,6 +429,19 @@ suite("API contract", () => {
     );
   });
 
+  test("chatbot logs", async () => {
+    await prisma.chatLog.create({
+      data: { question: "Jam buka?", answer: "Buka 10.00-19.00.", action: "answer", source: "gemini", responseMs: 400 },
+    });
+    const list = await expectContract(await admin().get("/admin/chatbot/logs"), "GET", "/admin/chatbot/logs", 200);
+    expect(list["data"]).toHaveLength(1);
+    await expectContract(await admin().get("/admin/chatbot/logs?action=nope"), "GET", "/admin/chatbot/logs", 422);
+    await expectContract(await anon().get("/admin/chatbot/logs"), "GET", "/admin/chatbot/logs", 401);
+    const { loginAdmin } = await import("../helpers/http.js");
+    const staff = await loginAdmin(prisma, server.base, "staff@nailpalace.test", "staff");
+    await expectContract(await api(server.base, staff).get("/admin/chatbot/logs"), "GET", "/admin/chatbot/logs", 403);
+  });
+
   test("notifications", async () => {
     const created = await expectContract(
       await anon().post("/bookings", {

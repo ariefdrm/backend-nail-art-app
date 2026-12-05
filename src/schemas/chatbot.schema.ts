@@ -17,3 +17,25 @@ export const askChatbotSchemas = {
   }),
 };
 export type AskChatbotInput = z.output<typeof askChatbotSchemas.body>;
+
+export const CHATBOT_ACTIONS = ["answer", "book", "lookup", "greeting", "contact", "unsure"] as const;
+export const CHATBOT_SOURCES = ["gemini", "fallback"] as const;
+
+export const listChatLogsSchemas = {
+  query: z
+    .object({
+      date_from: z.iso.date().optional(),
+      date_to: z.iso.date().optional(),
+      action: z.enum(CHATBOT_ACTIONS).optional(),
+      source: z.enum(CHATBOT_SOURCES).optional(),
+      q: z.string().trim().min(1).max(100).optional(),
+      page: z.coerce.number().int().min(1).default(1),
+      per_page: z.coerce.number().int().min(1).max(100).default(20),
+    })
+    .superRefine((query, ctx) => {
+      if (query.date_from && query.date_to && query.date_from > query.date_to) {
+        ctx.addIssue({ code: "custom", path: ["date_to"], message: "date_to tidak boleh sebelum date_from" });
+      }
+    }),
+};
+export type ListChatLogsQuery = z.output<typeof listChatLogsSchemas.query>;

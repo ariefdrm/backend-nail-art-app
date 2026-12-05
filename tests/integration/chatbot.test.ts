@@ -1,7 +1,8 @@
-// POST /chatbot over HTTP against a fake AI service. Needs no database.
+// POST /chatbot over HTTP against a fake AI service. The history suite needs DATABASE_URL_TEST; the rest needs no database.
 import { afterAll, beforeAll, beforeEach, describe, expect, test } from "bun:test";
+import { cleanDatabase, createTestPrisma, testDatabaseUrl } from "../helpers/db.js";
 import { GEMINI_REPLY, startFakeAe, type FakeAe } from "../helpers/fake-ae.js";
-import { api, startServer, type TestServer } from "../helpers/http.js";
+import { api, loginAdmin, startServer, type TestServer } from "../helpers/http.js";
 
 let ae: FakeAe;
 let server: TestServer;
@@ -72,5 +73,98 @@ describe("POST /chatbot", () => {
     } finally {
       ae = await startFakeAe();
     }
+  });
+});
+
+const dbSuite = testDatabaseUrl ? describe : describe.skip;
+
+dbSuite("POST /chatbot history", () => {
+  const prisma = testDatabaseUrl ? createTestPrisma() : (undefined as never);
+
+  beforeEach(() => cleanDatabase(prisma));
+  afterAll(() => prisma.$disconnect());
+
+  test("stores each answered question, with phone numbers masked", async () => {
+    expect((await ask({ question: "Jam buka? WA saya 081234567890" })).status).toBe(200);
+    const rows = await prisma.chatLog.findMany();
+    expect(rows).toHaveLength(1);
+    expect(rows[0]).toMatchObject({
+      question: "Jam buka? WA saya [nomor disamarkan]",
+      answer: GEMINI_REPLY.jawaban,
+      action: "answer",
+      source: "gemini",
+    });
+    expect(rows[0]?.responseMs).toBeGreaterThanOrEqual(0);
+  });
+
+  test("stores nothing for a rejected question or a failed AI call", async () => {
+    expect((await ask({ question: "" })).status).toBe(422);
+    ae.reply({ status: 500, body: {} });
+    expect((await ask({ question: "Halo" })).status).toBe(503);
+    expect(await prisma.chatLog.count()).toBe(0);
+  });
+});
+
+dbSuite("GET /admin/chatbot/logs", () => {
+  const prisma = testDatabaseUrl ? createTestPrisma() : (undefined as never);
+  let owner: string;
+
+  const log = (question: string, extra: Record<string, unknown> = {}) =>
+    prisma.chatLog.create({
+      data: { question, answer: `Jawaban: ${question}`, action: "answer", source: "gemini", responseMs: 500, ...extra },
+    });
+  const list = async (query = "", token = owner) => {
+    const res = await api(server.base, token).get(`/admin/chatbot/logs${query}`);
+    return { status: res.status, body: (await res.json()) as { data: Record<string, unknown>[]; meta: unknown } };
+  };
+
+  beforeEach(async () => {
+    await cleanDatabase(prisma);
+    owner = await loginAdmin(prisma, server.base);
+  });
+  afterAll(() => prisma.$disconnect());
+
+  test("lists answered questions newest first, paginated", async () => {
+    await log("Pertama", { createdAt: new Date("2026-12-01T03:00:00Z") });
+    await log("Kedua", { createdAt: new Date("2026-12-02T03:00:00Z") });
+    await log("Ketiga", { createdAt: new Date("2026-12-03T03:00:00Z") });
+
+    const { status, body } = await list("?per_page=2");
+    expect(status).toBe(200);
+    expect(body.data.map((row) => row["question"])).toEqual(["Ketiga", "Kedua"]);
+    expect(body.data[0]).toEqual({
+      id: expect.any(String),
+      question: "Ketiga",
+      answer: "Jawaban: Ketiga",
+      action: "answer",
+      source: "gemini",
+      response_ms: 500,
+      created_at: "2026-12-03T10:00:00+07:00",
+    });
+    expect(body.meta).toEqual({ page: 1, per_page: 2, total: 3, total_pages: 2 });
+  });
+
+  test("filters by WIB date, action, source and text", async () => {
+    await log("Harga gel?", { createdAt: new Date("2026-12-01T18:00:00Z"), action: "answer" }); // 2 Dec WIB
+    await log("Mau pesan", { createdAt: new Date("2026-12-02T03:00:00Z"), action: "book", source: "fallback" });
+    await log("Jam buka?", { createdAt: new Date("2026-12-03T03:00:00Z") });
+
+    const questions = async (query: string) => (await list(query)).body.data.map((row) => row["question"]);
+    expect(await questions("?date_from=2026-12-02&date_to=2026-12-02")).toEqual(["Mau pesan", "Harga gel?"]);
+    expect(await questions("?action=book")).toEqual(["Mau pesan"]);
+    expect(await questions("?source=fallback")).toEqual(["Mau pesan"]);
+    expect(await questions("?q=HARGA")).toEqual(["Harga gel?"]);
+  });
+
+  test("rejects bad filters with 422", async () => {
+    for (const query of ["?date_from=2026-12-05&date_to=2026-12-01", "?action=nope", "?page=0", "?per_page=101"]) {
+      expect((await list(query)).status).toBe(422);
+    }
+  });
+
+  test("is for the owner only: 401 without a token, 403 for staff", async () => {
+    expect((await api(server.base).get("/admin/chatbot/logs")).status).toBe(401);
+    const staff = await loginAdmin(prisma, server.base, "staff@nailpalace.test", "staff");
+    expect((await list("", staff)).status).toBe(403);
   });
 });
