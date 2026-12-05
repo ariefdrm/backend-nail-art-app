@@ -271,3 +271,19 @@ model PushSubscription {
   @@index([adminId])
   @@map("push_subscriptions")
 }
+
+// One answered chatbot question (FR-18). Only answers the AI service gave are stored; a failed call leaves no row.
+// The question is stored with phone numbers masked (`maskPhoneNumbers`), never as typed.
+model ChatLog {
+  id         String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  question   String   @db.VarChar(500)
+  answer     String
+  action     String   @db.VarChar(20)
+  source     String   @db.VarChar(20)
+  // How long the AI service took to answer, in milliseconds.
+  responseMs Int      @map("response_ms")
+  createdAt  DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  @@index([createdAt])
+  @@map("chat_logs")
+}
