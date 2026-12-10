@@ -390,6 +390,24 @@ suite("API contract", () => {
     );
   });
 
+  test("busy-day forecast", async () => {
+    const range = "?date_from=2026-11-01&date_to=2026-11-30";
+    const body = await expectContract(
+      await admin().get(`/admin/forecast/busy-days${range}`),
+      "GET",
+      "/admin/forecast/busy-days",
+      200,
+    );
+    expect(body["data"]["days"].length).toBeGreaterThan(0);
+    await expectContract(await admin().get("/admin/forecast/busy-days"), "GET", "/admin/forecast/busy-days", 422);
+    await expectContract(
+      await anon().get(`/admin/forecast/busy-days${range}`),
+      "GET",
+      "/admin/forecast/busy-days",
+      401,
+    );
+  });
+
   test("CSV export", async () => {
     await prisma.booking.create({
       data: {
