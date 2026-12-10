@@ -804,6 +804,32 @@ paths:
         '401': { $ref: '#/components/responses/Unauthorized' }
         '422': { $ref: '#/components/responses/ValidationError' }
 
+  /admin/forecast/busy-days:
+    get:
+      tags: [Admin]
+      summary: Prakiraan hari ramai (dari tim Data Science)
+      description: |
+        Prakiraan jumlah reservasi per hari dan tingkatnya (busy, normal, quiet), untuk menandai hari ramai di kalender admin.
+        Angka berasal dari model Poisson tim Data Science yang dilatih pada **data dummy** yang disetujui owner; file hasilnya
+        dibaca backend, tidak dihitung ulang. Hanya tanggal yang ada di prakiraan yang dikembalikan, jadi rentang di luar
+        cakupan menghasilkan days kosong. source.trained_until adalah tanggal data terakhir yang dipakai model.
+        date_from/date_to inklusif; date_to tidak boleh sebelum date_from dan rentang maksimal 366 hari (422).
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - { name: date_from, in: query, required: true, schema: { type: string, format: date } }
+        - { name: date_to, in: query, required: true, schema: { type: string, format: date } }
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data: { $ref: '#/components/schemas/BusyDaysForecast' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '422': { $ref: '#/components/responses/ValidationError' }
+
   /admin/export/bookings.csv:
     get:
       tags: [Admin]
@@ -1310,6 +1336,27 @@ components:
         per_page: { type: integer }
         total: { type: integer }
         total_pages: { type: integer }
+    BusyDaysForecast:
+      type: object
+      required: [source, days]
+      properties:
+        source:
+          type: object
+          required: [model, data_type, trained_until]
+          properties:
+            model: { type: string, example: poisson_dasar }
+            data_type: { type: string, example: dummy_disetujui_owner, description: Jenis data pelatihan; dummy berarti bukan reservasi aplikasi }
+            trained_until: { type: string, format: date, example: '2026-10-31' }
+        days:
+          type: array
+          items: { $ref: '#/components/schemas/ForecastDay' }
+    ForecastDay:
+      type: object
+      required: [date, level, expected_bookings]
+      properties:
+        date: { type: string, format: date, example: '2026-11-28' }
+        level: { type: string, enum: [busy, normal, quiet] }
+        expected_bookings: { type: number, example: 2.55, description: Perkiraan jumlah reservasi pada hari itu }
     DashboardSummary:
       type: object
       properties:

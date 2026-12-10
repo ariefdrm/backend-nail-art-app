@@ -13,6 +13,7 @@ import dashboardRoutes from "./dashboard.routes.js";
 import exportRoutes from "./export.routes.js";
 import notificationRoutes from "./notification.routes.js";
 import pushRoutes from "./push.routes.js";
+import forecastRoutes from "./forecast.routes.js";
 import healthRoutes from "./health.routes.js";
 
 const routes = Router();
@@ -27,6 +28,7 @@ v1.use("/auth", authRoutes);
 v1.use("/admin", adminScheduleRoutes);
 v1.use("/admin", adminBookingRoutes);
 v1.use("/admin", dashboardRoutes);
+v1.use("/admin", forecastRoutes);
 v1.use("/admin", exportRoutes);
 v1.use("/admin", notificationRoutes);
 v1.use("/admin", pushRoutes);
