@@ -1,0 +1,153 @@
+{
+  "versi": "1.0",
+  "jenis_data": "dummy_disetujui_owner",
+  "model": "poisson_dasar",
+  "dibuat_dari_data_sampai": "2026-10-31",
+  "aturan_tingkat": "ramai > p75 harian historis; normal >= p25; sisanya sepi",
+  "hari": [
+    {
+      "tanggal": "2026-11-02",
+      "hari": "Senin",
+      "prakiraan_reservasi": 1.23,
+      "tingkat": "normal"
+    },
+    {
+      "tanggal": "2026-11-03",
+      "hari": "Selasa",
+      "prakiraan_reservasi": 1.74,
+      "tingkat": "normal"
+    },
+    {
+      "tanggal": "2026-11-04",
+      "hari": "Rabu",
+      "prakiraan_reservasi": 1.43,
+      "tingkat": "normal"
+    },
+    {
+      "tanggal": "2026-11-05",
+      "hari": "Kamis",
+      "prakiraan_reservasi": 1.52,
+      "tingkat": "normal"
+    },
+    {
+      "tanggal": "2026-11-06",
+      "hari": "Jumat",
+      "prakiraan_reservasi": 1.48,
+      "tingkat": "normal"
+    },
+    {
+      "tanggal": "2026-11-07",
+      "hari": "Sabtu",
+      "prakiraan_reservasi": 2.55,
+      "tingkat": "ramai"
+    },
+    {
+      "tanggal": "2026-11-09",
+      "hari": "Senin",
+      "prakiraan_reservasi": 1.23,
+      "tingkat": "normal"
+    },
+    {
+      "tanggal": "2026-11-10",
+      "hari": "Selasa",
+      "prakiraan_reservasi": 1.74,
+      "tingkat": "normal"
+    },
+    {
+      "tanggal": "2026-11-11",
+      "hari": "Rabu",
+      "prakiraan_reservasi": 1.43,
+      "tingkat": "normal"
+    },
+    {
+      "tanggal": "2026-11-12",
+      "hari": "Kamis",
+      "prakiraan_reservasi": 1.52,
+      "tingkat": "normal"
+    },
+    {
+      "tanggal": "2026-11-13",
+      "hari": "Jumat",
+      "prakiraan_reservasi": 1.48,
+      "tingkat": "normal"
+    },
+    {
+      "tanggal": "2026-11-14",
+      "hari": "Sabtu",
+      "prakiraan_reservasi": 2.55,
+      "tingkat": "ramai"
+    },
+    {
+      "tanggal": "2026-11-16",
+      "hari": "Senin",
+      "prakiraan_reservasi": 1.23,
+      "tingkat": "normal"
+    },
+    {
+      "tanggal": "2026-11-17",
+      "hari": "Selasa",
+      "prakiraan_reservasi": 1.74,
+      "tingkat": "normal"
+    },
+    {
+      "tanggal": "2026-11-18",
+      "hari": "Rabu",
+      "prakiraan_reservasi": 1.43,
+      "tingkat": "normal"
+    },
+    {
+      "tanggal": "2026-11-19",
+      "hari": "Kamis",
+      "prakiraan_reservasi": 1.52,
+      "tingkat": "normal"
+    },
+    {
+      "tanggal": "2026-11-20",
+      "hari": "Jumat",
+      "prakiraan_reservasi": 1.48,
+      "tingkat": "normal"
+    },
+    {
+      "tanggal": "2026-11-21",
+      "hari": "Sabtu",
+      "prakiraan_reservasi": 2.55,
+      "tingkat": "ramai"
+    },
+    {
+      "tanggal": "2026-11-23",
+      "hari": "Senin",
+      "prakiraan_reservasi": 1.23,
+      "tingkat": "normal"
+    },
+    {
+      "tanggal": "2026-11-24",
+      "hari": "Selasa",
+      "prakiraan_reservasi": 1.74,
+      "tingkat": "normal"
+    },
+    {
+      "tanggal": "2026-11-25",
+      "hari": "Rabu",
+      "prakiraan_reservasi": 1.43,
+      "tingkat": "normal"
+    },
+    {
+      "tanggal": "2026-11-26",
+      "hari": "Kamis",
+      "prakiraan_reservasi": 1.52,
+      "tingkat": "normal"
+    },
+    {
+      "tanggal": "2026-11-27",
+      "hari": "Jumat",
+      "prakiraan_reservasi": 1.48,
+      "tingkat": "normal"
+    },
+    {
+      "tanggal": "2026-11-28",
+      "hari": "Sabtu",
+      "prakiraan_reservasi": 2.55,
+      "tingkat": "ramai"
+    }
+  ]
+}

@@ -46,6 +46,7 @@ The backend is built module by module, in the order below, following the PRD's F
 | 13 | `feature/booking-whatsapp-confirm` | FR-04 addition: `POST /bookings` returns `whatsapp_url` (customer-to-studio `wa.me` confirmation), `STUDIO_WHATSAPP_NUMBER` | 7 | done |
 | 14 | `feature/chatbot` | FR-18: `POST /chatbot` proxies a customer question to the AI service (`ai-service-nail-art-app`, contract v0.2), `AE_*` env vars, `CHATBOT_UNAVAILABLE` (503), `ai` service in `compose.dev.yaml` (profile `ai`) | 7 | done |
 | 15 | `feature/chatbot-history` | FR-18 addition: every answered `POST /chatbot` question is stored in `chat_logs` (question with phone numbers masked, answer, action, source, response time); read by the owner through `GET /admin/chatbot/logs` (paginated, filters `q`, `action`, `source`, `date_from`/`date_to`; staff get 403) | 14 | done |
+| 16 | `feature/busy-day-forecast` | `GET /admin/forecast/busy-days`: serves the data science team's daily forecast (`src/data/ds/prakiraan_kepadatan.json`, Poisson model on dummy data) so the admin calendar can mark busy days; a file, not a table | none | done |
 
 **Deadline: Tuesday 8 December 2026** (prototype demo to the owner). Checkpoints (full table in PRD section 12): 14 Nov hours/blocking + availability, 21 Nov public booking, 28 Nov admin booking + dashboard (the demo-complete prototype; if missed, Web Push and CSV export are deferred first), 3 Dec notification inbox + basic hardening, 4-7 Dec Web Push if on schedule, frontend integration, rehearsal, buffer.
 
