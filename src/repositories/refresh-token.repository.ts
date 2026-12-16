@@ -3,6 +3,8 @@ import { getPrisma } from "../utils/prisma.js";
 export interface NewRefreshToken {
   adminId: string;
   tokenHash: string;
+  /** The sign-in this token belongs to. Omitted at login (a new family starts); rotation passes the old token's. */
+  familyId?: string | undefined;
   expiresAt: Date;
   userAgent?: string | undefined;
   ipAddress?: string | undefined;
@@ -24,7 +26,15 @@ export async function revokeRefreshTokenByHash(tokenHash: string, now: Date): Pr
   });
 }
 
-/** Revokes every active token of an admin (logout-all, and when token reuse is detected). */
+/** Revokes the active tokens of one sign-in (one device), when one of its tokens is reused. Other devices stay. */
+export async function revokeRefreshTokenFamily(familyId: string, now: Date): Promise<void> {
+  await getPrisma().refreshToken.updateMany({
+    where: { familyId, revokedAt: null },
+    data: { revokedAt: now },
+  });
+}
+
+/** Revokes every active token of an admin (logout-all). */
 export async function revokeAllRefreshTokens(adminId: string, now: Date): Promise<void> {
   await getPrisma().refreshToken.updateMany({
     where: { adminId, revokedAt: null },
