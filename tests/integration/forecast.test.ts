@@ -40,9 +40,16 @@ suite("busy-day forecast", () => {
   });
 
   test("a range the forecast does not cover has no days", async () => {
-    const res = await get("?date_from=2027-03-01&date_to=2027-03-07");
+    const res = await get("?date_from=2027-04-01&date_to=2027-04-07");
     expect(res.status).toBe(200);
     expect(((await res.json()) as { data: { days: unknown[] } }).data.days).toEqual([]);
+  });
+
+  test("covers the days up to the end of March 2027", async () => {
+    const res = await get("?date_from=2027-03-01&date_to=2027-03-31");
+    const { data } = (await res.json()) as { data: { days: { date: string }[] } };
+    expect(data.days.length).toBeGreaterThan(0);
+    expect(data.days.at(-1)?.date.startsWith("2027-03")).toBe(true);
   });
 
   test("rejects a missing, reversed or too long range with 422", async () => {
