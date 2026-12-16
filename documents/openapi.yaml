@@ -807,13 +807,16 @@ paths:
   /admin/forecast/busy-days:
     get:
       tags: [Admin]
-      summary: Prakiraan hari ramai (dari tim Data Science)
+      summary: Hari ramai di kalender (reservasi nyata dan prakiraan Data Science)
       description: |
-        Prakiraan jumlah reservasi per hari dan tingkatnya (busy, normal, quiet), untuk menandai hari ramai di kalender admin.
-        Angka berasal dari model Poisson tim Data Science yang dilatih pada **data dummy** yang disetujui owner; file hasilnya
-        dibaca backend, tidak dihitung ulang. Hanya tanggal yang ada di prakiraan yang dikembalikan, jadi rentang di luar
-        cakupan menghasilkan days kosong. source.trained_until adalah tanggal data terakhir yang dipakai model.
-        date_from/date_to inklusif; date_to tidak boleh sebelum date_from dan rentang maksimal 366 hari (422).
+        Dua hal yang sengaja dipisah, per hari WIB dalam rentang (date_from/date_to inklusif):
+        - **booked / busy**: data nyata. booked = jumlah reservasi yang memakai waktu pada hari itu (pending, confirmed,
+          completed; cancelled dan no_show tidak dihitung). busy = true bila booked mencapai busy_min_bookings (3, dari
+          ambang tim Data Science: hari ramai bila lebih dari 2 reservasi).
+        - **forecast_level / expected_bookings**: tebakan model Poisson tim Data Science dari pola hari dalam seminggu,
+          dilatih pada **data dummy**; null bila prakiraan tidak mencakup hari itu. Bukan jumlah reservasi sebenarnya.
+        Hari muncul bila punya reservasi atau prakiraan. source.trained_until adalah tanggal data terakhir yang dipakai model.
+        date_to tidak boleh sebelum date_from dan rentang maksimal 366 hari (422).
       security: [{ bearerAuth: [] }]
       parameters:
         - { name: date_from, in: query, required: true, schema: { type: string, format: date } }
@@ -1338,25 +1341,29 @@ components:
         total_pages: { type: integer }
     BusyDaysForecast:
       type: object
-      required: [source, days]
+      required: [source, busy_min_bookings, days]
       properties:
         source:
           type: object
+          description: Dari mana prakiraan (bukan jumlah reservasi) berasal
           required: [model, data_type, trained_until]
           properties:
             model: { type: string, example: poisson_dasar }
             data_type: { type: string, example: dummy_disetujui_owner, description: Jenis data pelatihan; dummy berarti bukan reservasi aplikasi }
             trained_until: { type: string, format: date, example: '2026-10-31' }
+        busy_min_bookings: { type: integer, example: 3, description: Jumlah reservasi per hari yang membuat hari itu ramai }
         days:
           type: array
-          items: { $ref: '#/components/schemas/ForecastDay' }
-    ForecastDay:
+          items: { $ref: '#/components/schemas/BusyDay' }
+    BusyDay:
       type: object
-      required: [date, level, expected_bookings]
+      required: [date, booked, busy, forecast_level, expected_bookings]
       properties:
-        date: { type: string, format: date, example: '2026-11-28' }
-        level: { type: string, enum: [busy, normal, quiet] }
-        expected_bookings: { type: number, example: 2.55, description: Perkiraan jumlah reservasi pada hari itu }
+        date: { type: string, format: date, example: '2026-12-26' }
+        booked: { type: integer, example: 3, description: Reservasi nyata yang memakai waktu pada hari itu }
+        busy: { type: boolean, description: true bila booked mencapai busy_min_bookings }
+        forecast_level: { type: string, enum: [busy, normal, quiet], nullable: true, description: Prakiraan model Data Science; null bila di luar cakupan }
+        expected_bookings: { type: number, nullable: true, example: 2.55, description: Perkiraan jumlah reservasi menurut model }
     DashboardSummary:
       type: object
       properties:
