@@ -4,6 +4,7 @@ import {
   findRefreshTokenByHash,
   revokeAllRefreshTokens,
   revokeRefreshTokenByHash,
+  revokeRefreshTokenFamily,
   rotateRefreshToken,
 } from "../repositories/refresh-token.repository.js";
 import type { AdminRoleName } from "../types/auth.js";
@@ -68,8 +69,9 @@ export async function login(email: string, password: string, meta: ClientMeta): 
 
 /**
  * Rotates a refresh token: the presented token is revoked and a new pair is
- * issued. Presenting an already-used token is treated as theft and revokes
- * every session of that admin.
+ * issued, in the same family (the same sign-in on the same device). Presenting
+ * an already-used token is treated as theft and revokes that family only: the
+ * admin's other devices stay signed in.
  */
 export async function refresh(presentedToken: string | undefined, meta: ClientMeta): Promise<TokenPair> {
   if (!presentedToken) throw AppError.unauthorized(INVALID_REFRESH);
@@ -78,7 +80,7 @@ export async function refresh(presentedToken: string | undefined, meta: ClientMe
   if (!stored) throw AppError.unauthorized(INVALID_REFRESH);
 
   if (stored.revokedAt) {
-    await revokeAllRefreshTokens(stored.adminId, now);
+    await revokeRefreshTokenFamily(stored.familyId, now);
     throw AppError.unauthorized(INVALID_REFRESH);
   }
   if (stored.expiresAt <= now) throw AppError.unauthorized(INVALID_REFRESH);
@@ -92,6 +94,7 @@ export async function refresh(presentedToken: string | undefined, meta: ClientMe
     {
       adminId: admin.id,
       tokenHash: hashRefreshToken(nextToken),
+      familyId: stored.familyId,
       expiresAt: refreshTokenExpiry(now),
       ...meta,
     },
@@ -99,7 +102,7 @@ export async function refresh(presentedToken: string | undefined, meta: ClientMe
   );
   if (!rotated) {
     // Lost a race with another use of the same token: same treatment as reuse.
-    await revokeAllRefreshTokens(stored.adminId, now);
+    await revokeRefreshTokenFamily(stored.familyId, now);
     throw AppError.unauthorized(INVALID_REFRESH);
   }
   return buildTokenPair(admin, nextToken);

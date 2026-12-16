@@ -14,6 +14,7 @@ interface TokenRow {
   id: string;
   adminId: string;
   tokenHash: string;
+  familyId: string;
   expiresAt: Date;
   revokedAt: Date | null;
 }
@@ -23,6 +24,7 @@ let tokens: TokenRow[] = [];
 let rotateResult = true;
 const calls = {
   revokeAll: [] as string[],
+  revokeFamily: [] as string[],
   revokedHashes: [] as string[],
   created: [] as unknown[],
   rotated: [] as unknown[],
@@ -40,6 +42,10 @@ await mock.module("../../../src/repositories/refresh-token.repository.js", () =>
   findRefreshTokenByHash: (hash: string) => Promise.resolve(tokens.find((t) => t.tokenHash === hash) ?? null),
   revokeAllRefreshTokens: (adminId: string) => {
     calls.revokeAll.push(adminId);
+    return Promise.resolve();
+  },
+  revokeRefreshTokenFamily: (familyId: string) => {
+    calls.revokeFamily.push(familyId);
     return Promise.resolve();
   },
   revokeRefreshTokenByHash: (tokenHash: string) => {
@@ -79,6 +85,7 @@ beforeEach(() => {
   tokens = [];
   rotateResult = true;
   calls.revokeAll = [];
+  calls.revokeFamily = [];
   calls.revokedHashes = [];
   calls.created = [];
   calls.rotated = [];
@@ -117,6 +124,7 @@ describe("refresh", () => {
       id: `t${tokens.length}`,
       adminId: ADMIN_ID,
       tokenHash: hashRefreshToken(raw),
+      familyId: `family-${tokens.length}`,
       expiresAt: new Date(Date.now() + 3_600_000),
       revokedAt: null,
       ...overrides,
@@ -136,11 +144,18 @@ describe("refresh", () => {
     expect(await code(refresh("never-issued", {}))).toBe("UNAUTHORIZED");
   });
 
-  test("a reused (already revoked) token revokes all sessions of that admin", async () => {
-    const raw = storeToken({ revokedAt: new Date() });
+  test("a reused (already revoked) token revokes that device's family only, never every session", async () => {
+    const raw = storeToken({ revokedAt: new Date(), familyId: "device-a" });
     expect(await code(refresh(raw, {}))).toBe("UNAUTHORIZED");
-    expect(calls.revokeAll).toEqual([ADMIN_ID]);
+    expect(calls.revokeFamily).toEqual(["device-a"]);
+    expect(calls.revokeAll).toHaveLength(0);
     expect(calls.rotated).toHaveLength(0);
+  });
+
+  test("rotation keeps the token in its family", async () => {
+    const raw = storeToken({ familyId: "device-b" });
+    await refresh(raw, {});
+    expect(calls.rotated).toMatchObject([{ next: { familyId: "device-b" } }]);
   });
 
   test("rejects an expired token without revoking others", async () => {
@@ -149,11 +164,12 @@ describe("refresh", () => {
     expect(calls.revokeAll).toHaveLength(0);
   });
 
-  test("treats a lost rotation race as reuse", async () => {
-    const raw = storeToken();
+  test("treats a lost rotation race as reuse of that device's family only", async () => {
+    const raw = storeToken({ familyId: "device-c" });
     rotateResult = false;
     expect(await code(refresh(raw, {}))).toBe("UNAUTHORIZED");
-    expect(calls.revokeAll).toEqual([ADMIN_ID]);
+    expect(calls.revokeFamily).toEqual(["device-c"]);
+    expect(calls.revokeAll).toHaveLength(0);
   });
 
   test("rejects a token whose admin no longer exists", async () => {

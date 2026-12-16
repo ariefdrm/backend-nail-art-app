@@ -176,6 +176,61 @@ suite("admin auth", () => {
     expect(await prisma.refreshToken.count({ where: { revokedAt: null } })).toBe(0);
   });
 
+  describe("several devices of the same admin", () => {
+    test("each sign-in is its own session: signing in on a second device signs nobody out", async () => {
+      const tablet = await loginTokens();
+      const phone = await loginTokens();
+
+      expect((await post("/auth/refresh", {}, withCookie(tablet.refresh_token))).status).toBe(200);
+      expect((await post("/auth/refresh", {}, withCookie(phone.refresh_token))).status).toBe(200);
+    });
+
+    test("a reused token ends that device's sessions only; the other device stays signed in", async () => {
+      const tablet = await loginTokens();
+      const phone = await loginTokens();
+
+      // The tablet rotates, then its old token is presented again (a retry after a lost response, say).
+      const rotated = await post("/auth/refresh", {}, withCookie(tablet.refresh_token));
+      const tabletNext = cookieOf(rotated) as string;
+      expect((await post("/auth/refresh", {}, withCookie(tablet.refresh_token))).status).toBe(401);
+
+      // The tablet's chain is gone, including its newest token ...
+      expect((await post("/auth/refresh", {}, withCookie(tabletNext))).status).toBe(401);
+      // ... but the phone is untouched and keeps rotating.
+      const phoneRotated = await post("/auth/refresh", {}, withCookie(phone.refresh_token));
+      expect(phoneRotated.status).toBe(200);
+      expect((await post("/auth/refresh", {}, withCookie(cookieOf(phoneRotated)))).status).toBe(200);
+    });
+
+    test("two concurrent refreshes on one device do not sign the other device out", async () => {
+      const tablet = await loginTokens();
+      const phone = await loginTokens();
+      await Promise.all([
+        post("/auth/refresh", {}, withCookie(tablet.refresh_token)),
+        post("/auth/refresh", {}, withCookie(tablet.refresh_token)),
+      ]);
+      expect((await post("/auth/refresh", {}, withCookie(phone.refresh_token))).status).toBe(200);
+    });
+
+    test("logging out one device leaves the other, and logout-all signs out every device", async () => {
+      const tablet = await loginTokens();
+      const phone = await loginTokens();
+      const laptop = await login().then(async (res) => ({
+        access: ((await res.json()) as { data: { access_token: string } }).data.access_token,
+        refresh: cookieOf(res) as string,
+      }));
+
+      expect((await post("/auth/logout", {}, withCookie(tablet.refresh_token))).status).toBe(204);
+      expect((await post("/auth/refresh", {}, withCookie(tablet.refresh_token))).status).toBe(401);
+      // A revoked token reused after logout would end only the tablet's family, which is already gone.
+      expect((await post("/auth/refresh", {}, withCookie(phone.refresh_token))).status).toBe(200);
+
+      const all = await post("/auth/logout-all", {}, { authorization: `Bearer ${laptop.access}` });
+      expect(all.status).toBe(204);
+      expect((await post("/auth/refresh", {}, withCookie(laptop.refresh))).status).toBe(401);
+    });
+  });
+
   test("the new access token from a refresh works", async () => {
     const first = await loginTokens();
     const second = (
